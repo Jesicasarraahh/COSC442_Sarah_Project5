@@ -344,6 +344,8 @@ public class Creature {
 				effect.end(this);
 				done.add(effect);
 			}
+			if (CombatRules.isDead(hp))
+				break;
 		}
 
 		effects.removeAll(done);

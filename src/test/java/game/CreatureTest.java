@@ -146,4 +146,98 @@ public class CreatureTest {
                 () -> assertNull(world.creature(creature.x, creature.y, creature.z)),
                 () -> assertEquals(0, updateCalls.get()));
     }
+
+    @Test
+    void poisonDealsDamageForTwentyTurnsThenExpires() {
+        StuffFactory factory = new StuffFactory(world);
+        Item poison = factory.newPotionOfPoison(0);
+
+        creature.quaff(poison);
+
+        assertAll(
+                () -> assertEquals(100, creature.hp()),
+                () -> assertEquals(20, creature.effects().get(0).duration));
+
+        // The default health-regeneration cooldown cannot heal before update 101.
+        world.update();
+        assertAll(
+                () -> assertEquals(99, creature.hp()),
+                () -> assertEquals(19, creature.effects().get(0).duration));
+
+        for (int turn = 1; turn < 19; turn++)
+            world.update();
+
+        assertAll(
+                () -> assertEquals(81, creature.hp()),
+                () -> assertEquals(1, creature.effects().get(0).duration));
+
+        world.update();
+        assertAll(
+                () -> assertEquals(80, creature.hp()),
+                () -> assertTrue(creature.effects().isEmpty()));
+
+        world.update();
+        assertEquals(80, creature.hp());
+    }
+
+    @Test
+    void warriorPotionAppliesImmediatelyAndRevertsWhenItExpires() {
+        StuffFactory factory = new StuffFactory(world);
+        Item warriorPotion = factory.newPotionOfWarrior(0);
+        int baseAttack = creature.attackValue();
+        int baseDefense = creature.defenseValue();
+
+        creature.quaff(warriorPotion);
+
+        assertAll(
+                () -> assertEquals(baseAttack + 5, creature.attackValue()),
+                () -> assertEquals(baseDefense + 5, creature.defenseValue()),
+                () -> assertEquals(20, creature.effects().get(0).duration));
+
+        for (int turn = 0; turn < 19; turn++)
+            world.update();
+
+        assertAll(
+                () -> assertEquals(baseAttack + 5, creature.attackValue()),
+                () -> assertEquals(baseDefense + 5, creature.defenseValue()),
+                () -> assertEquals(1, creature.effects().get(0).duration));
+
+        world.update();
+        assertAll(
+                () -> assertEquals(baseAttack, creature.attackValue()),
+                () -> assertEquals(baseDefense, creature.defenseValue()),
+                () -> assertTrue(creature.effects().isEmpty()));
+
+        world.update();
+        assertAll(
+                () -> assertEquals(baseAttack, creature.attackValue()),
+                () -> assertEquals(baseDefense, creature.defenseValue()));
+    }
+
+    @Test
+    void poisonFollowedBySlowHealingCannotReviveDeadCreature() {
+        AtomicInteger updateCalls = new AtomicInteger();
+        new CreatureAi(creature) {
+            @Override
+            public void onUpdate() {
+                updateCalls.incrementAndGet();
+            }
+        };
+        creature.modifyHp(-99, "Test setup");
+        creature.modifyRegenHpPer1000(-10);
+
+        StuffFactory factory = new StuffFactory(world);
+        creature.quaff(factory.newPotionOfPoison(0));
+        creature.quaff(factory.newPotionOfSlowHealth(0));
+
+        world.update();
+
+        assertAll(
+                () -> assertEquals(0, creature.hp()),
+                () -> assertEquals("Died of poison.", creature.causeOfDeath()),
+                () -> assertNull(world.creature(creature.x, creature.y, creature.z)),
+                () -> assertEquals(0, updateCalls.get()),
+                () -> assertEquals(19, creature.effects().get(0).duration),
+                () -> assertEquals(100, creature.effects().get(1).duration));
+    }
 }
