@@ -89,7 +89,8 @@ public class World {
 	public void update(){
 		List<Creature> toUpdate = new ArrayList<Creature>(creatures);
 		for (Creature creature : toUpdate){
-			creature.update();
+			if (creatures.contains(creature))
+				creature.update();
 		}
 	}
 

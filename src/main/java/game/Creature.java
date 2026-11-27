@@ -313,10 +313,25 @@ public class Creature {
 	}
 
 	public void update() {
+		if (CombatRules.isDead(hp))
+			return;
+
 		modifyFood(-1);
+		if (CombatRules.isDead(hp))
+			return;
+
 		regenerateHealth();
+		if (CombatRules.isDead(hp))
+			return;
+
 		regenerateMana();
+		if (CombatRules.isDead(hp))
+			return;
+
 		updateEffects();
+		if (CombatRules.isDead(hp))
+			return;
+
 		ai.onUpdate();
 	}
 

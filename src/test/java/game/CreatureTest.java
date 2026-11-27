@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -116,5 +117,33 @@ public class CreatureTest {
 
         // Check that the creature received the death message.
         assertTrue(messages.contains("You die."));
+    }
+
+    @Test
+    void creatureKilledByEffectDoesNotActAfterward() {
+        AtomicInteger updateCalls = new AtomicInteger();
+        new CreatureAi(creature) {
+            @Override
+            public void onUpdate() {
+                updateCalls.incrementAndGet();
+            }
+        };
+
+        Item lethalItem = new Item('!', Color.RED, "lethal effect", null);
+        lethalItem.setQuaffEffect(new Effect(1) {
+            @Override
+            public void update(Creature target) {
+                super.update(target);
+                target.modifyHp(-target.hp(), "Test effect");
+            }
+        });
+        creature.quaff(lethalItem);
+
+        world.update();
+
+        assertAll(
+                () -> assertTrue(creature.hp() < 1),
+                () -> assertNull(world.creature(creature.x, creature.y, creature.z)),
+                () -> assertEquals(0, updateCalls.get()));
     }
 }
