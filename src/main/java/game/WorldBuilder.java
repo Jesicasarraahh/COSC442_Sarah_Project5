@@ -5,6 +5,8 @@ import java.util.Collections;
 import java.util.List;
 
 public class WorldBuilder {
+	private static final int MAX_GENERATION_ATTEMPTS = 3;
+
 	private int width;
 	private int height;
 	private int depth;
@@ -176,24 +178,49 @@ public class WorldBuilder {
 	}
 	
 	private WorldBuilder addExitStairs() {
-		int x = -1;
-		int y = -1;
-		
-		do {
-			x = (int)(Math.random() * width);
-			y = (int)(Math.random() * height);
-		}
-		while (tiles[x][y][0] != Tile.FLOOR);
-		
-		tiles[x][y][0] = Tile.STAIRS_UP;
+		placeExitStairs(tiles);
 		return this;
 	}
 
+	static void placeExitStairs(Tile[][][] tiles) {
+		List<Point> candidates = new ArrayList<Point>();
+		for (int x = 0; x < tiles.length; x++){
+			for (int y = 0; y < tiles[x].length; y++){
+				if (tiles[x][y][0] == Tile.FLOOR)
+					candidates.add(new Point(x, y, 0));
+			}
+		}
+
+		if (candidates.isEmpty())
+			throw new NoExitFloorException();
+
+		Collections.shuffle(candidates);
+		Point exit = candidates.get(0);
+		tiles[exit.x][exit.y][0] = Tile.STAIRS_UP;
+	}
+
 	public WorldBuilder makeCaves() {
-		return randomizeTiles()
-				.smooth(8)
-				.createRegions()
-				.connectRegions()
-				.addExitStairs();
+		NoExitFloorException lastFailure = null;
+		for (int attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++){
+			randomizeTiles()
+					.smooth(8)
+					.createRegions()
+					.connectRegions();
+			try {
+				return addExitStairs();
+			} catch (NoExitFloorException exception) {
+				lastFailure = exception;
+			}
+		}
+
+		throw new IllegalStateException(
+				"No surface floor available for exit stairs after " + MAX_GENERATION_ATTEMPTS + " attempts.",
+				lastFailure);
+	}
+
+	private static class NoExitFloorException extends IllegalStateException {
+		private NoExitFloorException() {
+			super("No surface floor tile available for exit stairs.");
+		}
 	}
 }

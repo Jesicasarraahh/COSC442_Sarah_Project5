@@ -2,6 +2,7 @@ package game;
 
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class World {
@@ -71,17 +72,21 @@ public class World {
 	}
 	
 	public void addAtEmptyLocation(Creature creature, int z){
-		int x;
-		int y;
-		
-		do {
-			x = (int)(Math.random() * width);
-			y = (int)(Math.random() * height);
-		} 
-		while (!tile(x,y,z).isGround() || creature(x,y,z) != null);
-		
-		creature.x = x;
-		creature.y = y;
+		List<Point> candidates = new ArrayList<Point>();
+		for (int x = 0; x < width; x++){
+			for (int y = 0; y < height; y++){
+				if (tile(x, y, z).isGround() && creature(x, y, z) == null)
+					candidates.add(new Point(x, y, z));
+			}
+		}
+
+		if (candidates.isEmpty())
+			throw new IllegalStateException("No valid tile for creature placement at depth " + z);
+
+		Collections.shuffle(candidates);
+		Point location = candidates.get(0);
+		creature.x = location.x;
+		creature.y = location.y;
 		creature.z = z;
 		creatures.add(creature);
 	}
@@ -116,16 +121,20 @@ public class World {
 	}
 	
 	public void addAtEmptyLocation(Item item, int depth) {
-		int x;
-		int y;
-		
-		do {
-			x = (int)(Math.random() * width);
-			y = (int)(Math.random() * height);
-		} 
-		while (!tile(x,y,depth).isGround() || item(x,y,depth) != null);
-		
-		items[x][y][depth] = item;
+		List<Point> candidates = new ArrayList<Point>();
+		for (int x = 0; x < width; x++){
+			for (int y = 0; y < height; y++){
+				if (tile(x, y, depth).isGround() && item(x, y, depth) == null)
+					candidates.add(new Point(x, y, depth));
+			}
+		}
+
+		if (candidates.isEmpty())
+			throw new IllegalStateException("No valid tile for item placement at depth " + depth);
+
+		Collections.shuffle(candidates);
+		Point location = candidates.get(0);
+		items[location.x][location.y][depth] = item;
 	}
 
 	public void remove(int x, int y, int z) {
