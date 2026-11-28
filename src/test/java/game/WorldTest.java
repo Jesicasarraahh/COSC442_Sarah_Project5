@@ -98,6 +98,41 @@ class WorldTest {
     }
 
     @Test
+    void removeItemByReferenceRemovesOnlyThatItem() {
+        World world = worldWithTwoFloorTiles();
+        Item other = new Item('o', Color.BLACK, "other", null);
+        Item target = new Item('!', Color.RED, "target", null);
+        Item absent = new Item('?', Color.BLUE, "absent", null);
+        assertTrue(world.addAtEmptySpace(other, 0, 0, 0));
+        assertTrue(world.addAtEmptySpace(target, 2, 2, 0));
+
+        world.remove(target);
+
+        assertAll(
+                () -> assertNull(world.item(2, 2, 0)),
+                () -> assertSame(other, world.item(0, 0, 0)));
+
+        world.remove(absent);
+
+        assertSame(other, world.item(0, 0, 0));
+    }
+
+    @Test
+    void removeItemByCoordinatesLeavesOtherItemsUntouched() {
+        World world = worldWithTwoFloorTiles();
+        Item target = new Item('!', Color.RED, "target", null);
+        Item other = new Item('o', Color.BLACK, "other", null);
+        assertTrue(world.addAtEmptySpace(target, 0, 0, 0));
+        assertTrue(world.addAtEmptySpace(other, 2, 2, 0));
+
+        world.remove(0, 0, 0);
+
+        assertAll(
+                () -> assertNull(world.item(0, 0, 0)),
+                () -> assertSame(other, world.item(2, 2, 0)));
+    }
+
+    @Test
     void creatureKilledBeforeItsTurnDoesNotUpdate() {
         Tile[][][] tiles = new Tile[3][3][1];
         for (int x = 0; x < 3; x++) {
@@ -149,6 +184,13 @@ class WorldTest {
     private static World worldWithOnlyFloor() {
         Tile[][][] tiles = allWallTiles();
         tiles[1][1][0] = Tile.FLOOR;
+        return new World(tiles);
+    }
+
+    private static World worldWithTwoFloorTiles() {
+        Tile[][][] tiles = allWallTiles();
+        tiles[0][0][0] = Tile.FLOOR;
+        tiles[2][2][0] = Tile.FLOOR;
         return new World(tiles);
     }
 
